@@ -121,3 +121,45 @@
   .game-dialog { margin-block: 10px; }
   .game-arena { min-height: 130px; }
 }
+
+/* Additive interactions: reuse the portfolio's existing surface and accent tokens. */
+.terminal-launcher { position: fixed; z-index: 81; right: 24px; bottom: 82px; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); background: var(--surface); box-shadow: var(--shadow); font: 10px var(--mono); letter-spacing: .08em; cursor: pointer; transition: transform .2s ease, border-color .2s ease, color .2s ease; }
+.terminal-launcher:hover { transform: translateY(-2px); border-color: var(--blue); color: var(--blue); }
+.terminal-panel { position: fixed; z-index: 90; right: 24px; bottom: 136px; width: min(480px, calc(100vw - 32px)); overflow: hidden; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--surface); box-shadow: var(--shadow); font-family: var(--mono); animation: detail-enter .18s ease-out both; }
+.terminal-panel.is-minimized { width: min(310px, calc(100vw - 32px)); }
+.terminal-heading { display: flex; align-items: center; justify-content: space-between; min-height: 43px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--surface-raised); font-size: 10px; letter-spacing: .04em; }
+.terminal-heading > div { display: flex; align-items: center; gap: 10px; }
+.terminal-heading button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 5px; color: var(--muted); background: transparent; cursor: pointer; }
+.terminal-heading button:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.terminal-dots { display: flex; gap: 4px; }
+.terminal-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); opacity: .65; }
+.terminal-body { display: flex; flex-direction: column; height: min(310px, 48vh); padding: 14px; cursor: text; }
+.terminal-history { flex: 1; overflow: auto; font-size: 11px; line-height: 1.65; }
+.terminal-entry p { margin: 0 0 5px; overflow-wrap: anywhere; }
+.terminal-entry p span, .terminal-form label { color: var(--blue); }
+.terminal-output { color: var(--muted); }
+.terminal-form { display: flex; align-items: center; gap: 8px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 10px; }
+.terminal-form input { flex: 1; min-width: 0; border: 0; outline: 0; color: var(--ink); background: transparent; font: inherit; }
+.project-card-button { width: 100%; padding: 0; border: 0; color: inherit; background: transparent; text-align: left; cursor: pointer; }
+.project-card-button:hover .project-image { transform: translateY(-4px); border-color: var(--blue); }
+.project-card-button:focus-visible { outline: 2px solid var(--blue); outline-offset: 5px; border-radius: 8px; }
+.detail-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; overflow-y: auto; padding: 20px; background: rgba(3, 6, 10, .72); backdrop-filter: blur(8px); }
+.project-dialog { position: relative; width: min(560px, 100%); max-height: min(720px, calc(100vh - 40px)); overflow-y: auto; padding: 34px; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); background: var(--surface); box-shadow: var(--shadow); animation: detail-enter .2s ease-out both; }
+.project-dialog h2 { margin: 9px 0 12px; font: 800 clamp(32px, 7vw, 48px)/1 'Barlow Condensed', sans-serif; text-transform: uppercase; }
+.project-dialog h3 { margin: 24px 0 10px; font-size: 12px; }
+.project-dialog > p { color: var(--muted); font-size: 13px; line-height: 1.7; }
+.project-dialog ul { display: grid; gap: 8px; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.project-dialog .project-tech { display: flex; flex-wrap: wrap; gap: 7px; }
+.project-dialog .project-tech span { padding: 6px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font: 10px var(--mono); }
+.skill-explorer { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.skill-explorer > div { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.skill-explorer button { min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: var(--surface); font-size: 10px; cursor: pointer; transition: color .18s, border-color .18s, background .18s; }
+.skill-explorer button:hover, .skill-explorer button.active { border-color: var(--blue); color: var(--ink); background: var(--surface-raised); }
+.skill-explorer > p { margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.skill-explorer > p strong { color: var(--ink); }
+.education-item > button { display: block; width: 100%; padding: 0; border: 0; color: inherit; background: transparent; text-align: left; cursor: pointer; }
+.education-item > button:focus-visible { border-radius: 5px; outline: 2px solid var(--blue); outline-offset: 5px; }
+.journey-detail { display: block; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.6; }
+@keyframes detail-enter { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 760px) { .terminal-launcher { right: 12px; bottom: 66px; min-height: 40px; padding-inline: 11px; }.terminal-panel { right: 12px; bottom: 116px; }.project-dialog { padding: 26px 20px; } }
+@media (prefers-reduced-motion: reduce) { .terminal-launcher, .terminal-panel, .project-dialog, .project-card-button .project-image, .skill-explorer button { animation: none; transition: none; } }

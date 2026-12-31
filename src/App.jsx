@@ -1,14 +1,14 @@
-import { ArrowDownRight, ArrowUpRight, Asterisk, Menu, X, Copy, Check, Compass, Download, Gamepad2, RotateCcw, Sparkles } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Menu, X, Copy, Check, Compass, Download, Gamepad2, RotateCcw, Sparkles, Terminal as TerminalIcon, Minimize2, ExternalLink } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import mariyaPhoto from './assets/mariya-photo.png'
 
 const github = 'https://github.com/mariyaantonyy'
 const projects = [
-  { types: ['Full-stack'], number: '01', name: 'SkillSphere', category: 'TRAINING MANAGEMENT PORTAL', stack: ['React', 'Node.js', 'Express', 'MongoDB'], color: 'sage', description: 'A role-based training portal for students, coordinators, and HODs, with student registration, program management, attendance, evaluations, feedback, and reporting, plus REST APIs and JWT authentication.' },
-  { types: ['Full-stack'], number: '02', name: 'CareerTrack', category: 'CAREER MANAGEMENT APP', stack: ['React', 'Node.js', 'Express', 'MongoDB'], color: 'rose', description: 'A full-stack career management application built with React, Node.js, Express, and MongoDB, including frontend-backend integration.' },
-  { types: ['Mobile', 'Full-stack'], number: '03', name: 'SkillHub', category: 'STUDENT PROJECT PLATFORM', stack: ['Django', 'Flutter', 'Python', 'MySQL'], color: 'blue', description: 'A platform for students to browse projects, submit work, and collaborate on academic activities with authentication and role-based access.' },
-  { types: ['Web'], number: '04', name: 'Expense Tracker', category: 'WEB APP', stack: ['HTML', 'CSS', 'JavaScript'], color: 'violet', description: 'A personal expense tracker with categories, search, transaction history, interactive charts, and LocalStorage.' },
+  { types: ['Full-stack'], number: '01', name: 'SkillSphere', category: 'TRAINING MANAGEMENT PORTAL', stack: ['React', 'Node.js', 'Express', 'MongoDB'], color: 'sage', description: 'A role-based training portal for students, coordinators, and HODs, with student registration, program management, attendance, evaluations, feedback, and reporting, plus REST APIs and JWT authentication.', features: ['Role-based student, coordinator, and HOD access', 'Program management, attendance, evaluations, and feedback', 'Reporting, REST APIs, and JWT authentication'] },
+  { types: ['Full-stack'], number: '02', name: 'CareerTrack', category: 'CAREER MANAGEMENT APP', stack: ['React', 'Node.js', 'Express', 'MongoDB'], color: 'rose', description: 'A full-stack career management application built with React, Node.js, Express, and MongoDB, including frontend-backend integration.', features: ['Career management workflows', 'Frontend and backend integration'] },
+  { types: ['Mobile', 'Full-stack'], number: '03', name: 'SkillHub', category: 'STUDENT PROJECT PLATFORM', stack: ['Django', 'Flutter', 'Python', 'MySQL'], color: 'blue', description: 'A platform for students to browse projects, submit work, and collaborate on academic activities with authentication and role-based access.', features: ['Browse projects and submit work', 'Student collaboration tools', 'Authentication and role-based access'] },
+  { types: ['Web'], number: '04', name: 'Expense Tracker', category: 'WEB APP', stack: ['HTML', 'CSS', 'JavaScript'], color: 'violet', description: 'A personal expense tracker with categories, search, transaction history, interactive charts, and LocalStorage.', features: ['Categories, search, and transaction history', 'Interactive charts', 'LocalStorage persistence'] },
 ]
 
 const skillGroups = [
@@ -19,16 +19,13 @@ const skillGroups = [
 ]
 
 function TypingText({ text }) {
-  const [visibleCharacters, setVisibleCharacters] = useState(0)
+  const [visibleCharacters, setVisibleCharacters] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? text.length : 0)
   const textRef = useRef(null)
   useEffect(() => {
     const element = textRef.current
     if (!element) return undefined
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reducedMotion) {
-      setVisibleCharacters(text.length)
-      return undefined
-    }
+    if (reducedMotion) return undefined
     let timer
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
@@ -47,6 +44,35 @@ function TypingText({ text }) {
   return <span className="typing-text" ref={textRef} role="text" aria-label={text}><span aria-hidden="true">{text.slice(0, visibleCharacters)}</span><i className="typing-cursor" aria-hidden="true" /></span>
 }
 
+function DeveloperTerminal({ onClose }) {
+  const [history, setHistory] = useState([{ command: '', output: 'Welcome to Mariya’s portfolio terminal. Type “help” to explore.' }])
+  const [command, setCommand] = useState('')
+  const [minimized, setMinimized] = useState(false)
+  const inputRef = useRef(null)
+  const commands = {
+    help: 'Available commands: help, about, whoami, projects, skills, education, contact, clear',
+    about: 'Mariya Antony — MCA student at Rajagiri College of Social Sciences and software developer in Kochi, India.',
+    whoami: 'Software developer focused on practical web and mobile applications. Open to opportunities.',
+    projects: 'SkillSphere · CareerTrack · SkillHub · Expense Tracker. Explore the Projects section for details.',
+    skills: 'React, JavaScript, HTML, CSS, Tailwind CSS, Node.js, Express, Django, Python, Java, C, C++, SQL, Flutter, MySQL, MongoDB, Oracle, Git, GitHub, VS Code, Figma.',
+    education: 'MCA at Rajagiri College of Social Sciences (2026–present). BCA at St. Joseph’s College, Devagiri (2023–2026), CGPA 8.0/10.',
+    contact: 'Email: mariyaanto2005@gmail.com · LinkedIn: linkedin.com/in/mariya-antony-9714b3301',
+  }
+  const runCommand = (event) => {
+    event.preventDefault()
+    const value = command.trim()
+    if (!value) return
+    const key = value.toLowerCase()
+    if (key === 'clear') setHistory([])
+    else setHistory((items) => [...items, { command: value, output: commands[key] || `Command not found: ${value}. Type “help” for available commands.` }])
+    setCommand('')
+  }
+  return <section className={`terminal-panel${minimized ? ' is-minimized' : ''}`} role="dialog" aria-modal="false" aria-labelledby="terminal-title">
+    <header className="terminal-heading"><div><span className="terminal-dots" aria-hidden="true"><i /><i /><i /></span><strong id="terminal-title">MARIYA@PORTFOLIO:~</strong></div><div><button type="button" aria-label={minimized ? 'Restore terminal' : 'Minimize terminal'} onClick={() => setMinimized(!minimized)}><Minimize2 size={15} /></button><button type="button" aria-label="Close terminal" onClick={onClose}><X size={17} /></button></div></header>
+    {!minimized && <div className="terminal-body" onClick={() => inputRef.current?.focus()}><div className="terminal-history" aria-live="polite">{history.map((item, index) => <div key={`${index}-${item.command}`} className="terminal-entry">{item.command && <p><span>mariya@portfolio:~$</span> {item.command}</p>}<p className="terminal-output">{item.output}</p></div>)}</div><form className="terminal-form" onSubmit={runCommand}><label htmlFor="terminal-command">mariya@portfolio:~$</label><input ref={inputRef} id="terminal-command" value={command} onChange={(event) => setCommand(event.target.value)} autoComplete="off" spellCheck="false" aria-label="Terminal command" /></form></div>}
+  </section>
+}
+
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('home')
@@ -60,6 +86,10 @@ function App() {
   const [gameTime, setGameTime] = useState(20)
   const [gamePlaying, setGamePlaying] = useState(false)
   const [gameStars, setGameStars] = useState([])
+  const [terminalOpen, setTerminalOpen] = useState(false)
+  const [selectedProject, setSelectedProject] = useState(null)
+  const [selectedSkill, setSelectedSkill] = useState('')
+  const [expandedJourney, setExpandedJourney] = useState('')
   const progressRef = useRef(null)
   const cursorRef = useRef(null)
   useEffect(() => {
@@ -133,7 +163,7 @@ function App() {
     }
   }, [])
   useEffect(() => {
-    const closeOnEscape = (event) => { if (event.key === 'Escape') setMenuOpen(false) }
+    const closeOnEscape = (event) => { if (event.key === 'Escape') { setMenuOpen(false); setTerminalOpen(false); setSelectedProject(null) } }
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [])
@@ -165,10 +195,7 @@ function App() {
     }
   }, [gamePlaying])
   useEffect(() => {
-    if (!gameOpen) setGamePlaying(false)
-  }, [gameOpen])
-  useEffect(() => {
-    const closeGameOnEscape = (event) => { if (event.key === 'Escape') setGameOpen(false) }
+    const closeGameOnEscape = (event) => { if (event.key === 'Escape') { setGamePlaying(false); setGameOpen(false) } }
     window.addEventListener('keydown', closeGameOnEscape)
     return () => window.removeEventListener('keydown', closeGameOnEscape)
   }, [])
@@ -189,12 +216,15 @@ function App() {
     setGameScore((score) => score + 1)
     setGameStars((stars) => stars.filter((star) => star.id !== id))
   }
+  const closeGame = () => { setGamePlaying(false); setGameOpen(false) }
 
   return (
     <main id="main-content">
       <a className="skip-link" href="#main-content">Skip to content</a>
       <div className="scroll-progress" ref={progressRef} aria-hidden="true" />
       <div className="cursor-aura" ref={cursorRef} aria-hidden="true" />
+      {terminalOpen && <DeveloperTerminal onClose={() => setTerminalOpen(false)} />}
+      <button type="button" className="terminal-launcher" aria-label="Open interactive developer terminal" onClick={() => setTerminalOpen(true)}><TerminalIcon size={17} /><span>TERMINAL</span></button>
       <aside className={`trail-widget${trailOpen ? ' is-open' : ''}`} aria-label="Portfolio Trail navigation">
         {trailOpen && <div className="trail-panel" id="trail-panel">
           <div className="trail-panel-heading"><div><span>PORTFOLIO TRAIL</span><strong>{visitedStops.length} / 5 STOPS</strong></div><div className="trail-progress"><i style={{ width: `${visitedStops.length * 20}%` }} /></div></div>
@@ -213,9 +243,9 @@ function App() {
         <div className="nav-actions"><a className="nav-resume" href="/Mariya-Antony-Resume.pdf" download>Resume</a><button className="nav-game" type="button" onClick={() => { setGameOpen(true); closeMenu() }}><Gamepad2 size={16} /> Play Game</button></div>
       </header>
 
-      {gameOpen && <div className="game-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setGameOpen(false) }}>
+      {gameOpen && <div className="game-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeGame() }}>
         <section className="game-dialog" role="dialog" aria-modal="true" aria-labelledby="game-title">
-          <button className="game-close" type="button" aria-label="Close game" onClick={() => setGameOpen(false)}><X size={19} /></button>
+          <button className="game-close" type="button" aria-label="Close game" onClick={closeGame}><X size={19} /></button>
           <div className="game-kicker"><Sparkles size={14} /> A LITTLE SIDE QUEST</div>
           <h2 id="game-title">Catch the <span>spark.</span></h2>
           <p className="game-intro">A tiny reflex challenge. Catch as many stars as you can in 20 seconds.</p>
@@ -243,8 +273,10 @@ function App() {
       <section className="work wrap reveal" id="work">
         <div className="section-heading"><div><span className="eyebrow">ACADEMIC & PERSONAL PROJECTS</span><h2><TypingText text="Selected projects" /><span className="sup">(04)</span></h2></div><p>Web apps, platforms<br />and practical tools.</p></div>
         <div className="project-filters" role="group" aria-label="Filter projects">{['All', 'Full-stack', 'Mobile', 'Web'].map((filter) => <button type="button" key={filter} className={projectFilter === filter ? 'selected' : ''} aria-pressed={projectFilter === filter} onClick={() => setProjectFilter(filter)}>{filter}<span>{filter === 'All' ? projects.length : projects.filter((project) => project.types.includes(filter)).length}</span></button>)}</div>
-        <div className="project-grid">{visibleProjects.map((project) => <a className="project" href={github} target="_blank" rel="noreferrer" key={project.number} aria-label={`${project.name} on GitHub`}><div className={`project-image ${project.color}`}><div className="project-preview"><span className="project-preview-label">{project.category}</span><strong>{project.name}</strong><div className="project-tech">{project.stack.map((item) => <span key={item}>{item}</span>)}</div></div><span className="project-arrow"><ArrowUpRight /></span><span className="project-num">{project.number} / 04</span></div><div className="project-info"><div><span className="eyebrow">{project.category}</span><h3>{project.name}</h3><p>{project.description}</p></div><span className="project-year">GITHUB</span></div></a>)}</div>
+        <div className="project-grid">{visibleProjects.map((project) => <button type="button" className="project project-card-button" onClick={() => setSelectedProject(project)} key={project.number} aria-label={`View details for ${project.name}`}><div className={`project-image ${project.color}`}><div className="project-preview"><span className="project-preview-label">{project.category}</span><strong>{project.name}</strong><div className="project-tech">{project.stack.map((item) => <span key={item}>{item}</span>)}</div></div><span className="project-arrow"><ArrowUpRight /></span><span className="project-num">{project.number} / 04</span></div><div className="project-info"><div><span className="eyebrow">{project.category}</span><h3>{project.name}</h3><p>{project.description}</p></div><span className="project-year">DETAILS</span></div></button>)}</div>
       </section>
+
+      {selectedProject && <div className="detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedProject(null) }}><section className="project-dialog" role="dialog" aria-modal="true" aria-labelledby="project-dialog-title"><button className="game-close" type="button" aria-label="Close project details" onClick={() => setSelectedProject(null)}><X size={19} /></button><span className="eyebrow">{selectedProject.category}</span><h2 id="project-dialog-title">{selectedProject.name}</h2><p>{selectedProject.description}</p><h3>Technologies</h3><div className="project-tech">{selectedProject.stack.map((item) => <span key={item}>{item}</span>)}</div><h3>Features</h3><ul>{selectedProject.features.map((feature) => <li key={feature}>{feature}</li>)}</ul><a className="text-link" href={github} target="_blank" rel="noreferrer">GitHub profile <ExternalLink size={15} /></a></section></div>}
 
       <section className="about reveal" id="about"><div className="about-inner wrap"><div className="about-photo"><img src={mariyaPhoto} alt="Mariya standing outdoors in a garden" /></div><div className="about-copy"><span className="eyebrow">A LITTLE ABOUT ME</span><h2><TypingText text="MCA student. Developer at heart." /></h2><p>I am pursuing a Master of Computer Applications at Rajagiri College of Social Sciences. I enjoy problem-solving and building useful software, from full-stack web apps to mobile and student collaboration tools.</p><a className="text-link" href="https://www.linkedin.com/in/mariya-antony-9714b3301" target="_blank" rel="noreferrer">Connect on LinkedIn <ArrowUpRight size={16} /></a><div className="services"><span>TECHNICAL TOOLKIT</span><p>Python / Java / C / C++ / SQL / HTML / CSS / JavaScript / React / Tailwind CSS / Django / Node.js / Express / Flutter / MySQL / MongoDB / Oracle / Git / GitHub / VS Code / Figma</p></div></div></div></section>
 
@@ -254,9 +286,10 @@ function App() {
           const isExpanded = expandedSkillGroup === group.name
           return <button className={`skill-group-card${isExpanded ? ' expanded' : ''}`} type="button" key={group.name} aria-expanded={isExpanded} onClick={() => setExpandedSkillGroup(isExpanded ? '' : group.name)}><span className="skill-group-mark" aria-hidden="true">{group.mark}</span><span className="skill-group-copy"><strong>{group.name}</strong><span>{group.skills.length} skills</span>{isExpanded && <span className="skill-group-list">{group.skills.join(' · ')}</span>}</span><ArrowDownRight className="skill-group-arrow" size={18} /></button>
         })}</div>
+        <div className="skill-explorer"><span className="eyebrow">EXPLORE A SKILL</span><div>{skillGroups.flatMap((group) => group.skills).map((skill) => <button type="button" className={selectedSkill === skill ? 'active' : ''} key={skill} aria-pressed={selectedSkill === skill} onClick={() => setSelectedSkill(selectedSkill === skill ? '' : skill)}>{skill}</button>)}</div>{selectedSkill && <p aria-live="polite"><strong>Projects using {selectedSkill}:</strong> {projects.filter((project) => project.stack.includes(selectedSkill)).map((project) => project.name).join(' · ') || 'No listed project uses this skill yet.'}</p>}</div>
       </section>
 
-      <section className="education wrap reveal" id="education"><div className="section-heading"><div><span className="eyebrow">THE LEARNING SO FAR</span><h2><TypingText text="Education" /><span className="sup">& more</span></h2></div><p>Curiosity, practice<br />and steady progress.</p></div><div className="education-grid"><div className="education-list"><article className="education-item"><span className="eyebrow">JUNE 2026 - PRESENT</span><h3>Master of Computer Applications</h3><p>Rajagiri College of Social Sciences (Autonomous), Kalamassery, Kochi</p></article><article className="education-item"><span className="eyebrow">JULY 2023 - MARCH 2026</span><h3>Bachelor of Computer Applications</h3><p>St. Joseph's College (Autonomous), Devagiri, Calicut | CGPA 8.0/10</p></article><article className="education-item"><span className="eyebrow">ACADEMIC ACHIEVEMENTS</span><h3>Strong foundations</h3><p>Class XII: 97.58% | Class X: 100%</p></article></div><div className="resume-details"><div><span className="eyebrow">CERTIFICATIONS</span><ul><li>Python with Flask - RISS Technologies</li><li>Figma UI/UX Mastery - TechByHeart</li><li>Flutter and Dart Certified Developer Programme - Maitexa Technologies</li><li>Certified Cyber Security Analyst - REDTEAM360</li></ul></div><div><span className="eyebrow">LANGUAGES</span><p>English / Malayalam / Hindi</p></div></div></div></section>
+      <section className="education wrap reveal" id="education"><div className="section-heading"><div><span className="eyebrow">THE LEARNING SO FAR</span><h2><TypingText text="Education" /><span className="sup">& more</span></h2></div><p>Curiosity, practice<br />and steady progress.</p></div><div className="education-grid"><div className="education-list"><article className="education-item"><button type="button" aria-expanded={expandedJourney === 'mca'} onClick={() => setExpandedJourney(expandedJourney === 'mca' ? '' : 'mca')}><span className="eyebrow">JUNE 2026 - PRESENT</span><h3>Master of Computer Applications</h3><p>Rajagiri College of Social Sciences (Autonomous), Kalamassery, Kochi</p>{expandedJourney === 'mca' && <span className="journey-detail">Currently pursuing postgraduate study in computer applications.</span>}</button></article><article className="education-item"><button type="button" aria-expanded={expandedJourney === 'bca'} onClick={() => setExpandedJourney(expandedJourney === 'bca' ? '' : 'bca')}><span className="eyebrow">JULY 2023 - MARCH 2026</span><h3>Bachelor of Computer Applications</h3><p>St. Joseph's College (Autonomous), Devagiri, Calicut | CGPA 8.0/10</p>{expandedJourney === 'bca' && <span className="journey-detail">Completed undergraduate study with a CGPA of 8.0/10.</span>}</button></article><article className="education-item"><button type="button" aria-expanded={expandedJourney === 'achievement'} onClick={() => setExpandedJourney(expandedJourney === 'achievement' ? '' : 'achievement')}><span className="eyebrow">ACADEMIC ACHIEVEMENTS</span><h3>Strong foundations</h3><p>Class XII: 97.58% | Class X: 100%</p>{expandedJourney === 'achievement' && <span className="journey-detail">Academic results listed on Mariya’s portfolio.</span>}</button></article></div><div className="resume-details"><div><span className="eyebrow">CERTIFICATIONS</span><ul><li>Python with Flask - RISS Technologies</li><li>Figma UI/UX Mastery - TechByHeart</li><li>Flutter and Dart Certified Developer Programme - Maitexa Technologies</li><li>Certified Cyber Security Analyst - REDTEAM360</li></ul></div><div><span className="eyebrow">LANGUAGES</span><p>English / Malayalam / Hindi</p></div></div></div></section>
 
       <footer className="footer wrap reveal" id="contact">
         <div className="footer-banner"><span>AVAILABLE FOR OPPORTUNITIES</span><div><a href="mailto:mariyaanto2005@gmail.com">LET'S TALK <ArrowUpRight size={15} /></a></div></div>
