@@ -163,3 +163,41 @@
 @keyframes detail-enter { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (max-width: 760px) { .terminal-launcher { right: 12px; bottom: 66px; min-height: 40px; padding-inline: 11px; }.terminal-panel { right: 12px; bottom: 116px; }.project-dialog { padding: 26px 20px; } }
 @media (prefers-reduced-motion: reduce) { .terminal-launcher, .terminal-panel, .project-dialog, .project-card-button .project-image, .skill-explorer button { animation: none; transition: none; } }
+
+/* Interaction refinements for the existing terminal, discovery trail, and project dialog. */
+.terminal-panel { animation: terminal-enter .2s ease-out both; }
+.terminal-panel.is-closing { animation: terminal-leave .18s ease-in both; }
+.terminal-caret { display: inline-block; width: .55em; height: 1em; margin-left: 2px; vertical-align: -.13em; background: #d9ff45; animation: focus-caret .72s step-end infinite; }
+.terminal-history { scroll-behavior: smooth; }
+.discovery-list { display: grid; gap: 2px; margin-top: 14px; }
+.discovery-list > div { display: grid; grid-template-columns: 22px 1fr; gap: 9px; align-items: start; padding: 8px 7px; border: 1px solid transparent; border-radius: 6px; color: #92969d; transition: color .2s, border-color .2s, background .2s; }
+.discovery-list > div.is-found { border-color: rgba(217,255,69,.16); color: #f0f1f2; background: rgba(217,255,69,.045); }
+.discovery-list > div > span { display: grid; place-items: center; width: 18px; height: 18px; border: 1px solid #42464c; border-radius: 50%; color: #969aa1; }
+.discovery-list .is-found > span { border-color: #d9ff45; color: #111; background: #d9ff45; }
+.discovery-number { font: 9px 'IBM Plex Mono', monospace; }
+.discovery-list strong, .discovery-list small { display: block; }
+.discovery-list strong { font-size: 10px; font-weight: 500; }
+.discovery-list small { margin-top: 3px; color: #92969d; font: 9px/1.45 'IBM Plex Mono', monospace; }
+.discovery-toast { position: fixed; z-index: 95; top: 94px; right: 24px; display: flex; align-items: center; gap: 10px; max-width: min(340px, calc(100vw - 28px)); padding: 12px 15px; border: 1px solid rgba(217,255,69,.4); border-radius: 8px; color: #f5f5f5; background: rgba(16,18,20,.97); box-shadow: 0 12px 35px rgba(0,0,0,.3); animation: discovery-arrive .24s cubic-bezier(.2,.8,.2,1) both; }
+.discovery-toast > svg { flex: 0 0 auto; color: #d9ff45; }
+.discovery-toast strong, .discovery-toast span { display: block; }
+.discovery-toast strong { margin-bottom: 3px; color: #d9ff45; font: 9px 'IBM Plex Mono', monospace; letter-spacing: .08em; text-transform: uppercase; }
+.discovery-toast span { font-size: 11px; }
+.project-dialog { animation: project-arrive .24s cubic-bezier(.2,.8,.2,1) both; }
+.project-dialog-footer { display: grid; gap: 18px; margin-top: 25px; padding-top: 16px; border-top: 1px solid var(--line); }
+.project-dialog-footer > .text-link { width: fit-content; }
+.project-dialog-footer nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.project-dialog-footer nav button { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); background: var(--surface-raised); font-size: 11px; cursor: pointer; transition: border-color .18s, transform .18s; }
+.project-dialog-footer nav button:hover { transform: translateY(-2px); border-color: var(--blue); }
+.project-dialog-footer nav > span { color: var(--muted); font: 10px var(--mono); }
+.certification-accordion summary { cursor: pointer; transition: color .18s; }
+.certification-accordion summary:hover { color: var(--ink); }
+.certification-accordion summary::marker { color: #d9ff45; }
+.certification-accordion > span { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; }
+.education-item > button { min-height: 100%; }
+@keyframes terminal-enter { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes terminal-leave { to { opacity: 0; transform: translateY(8px) scale(.985); } }
+@keyframes project-arrive { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes discovery-arrive { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 760px) { .trail-panel { max-height: calc(100dvh - 82px); overflow-y: auto; }.discovery-toast { top: 86px; right: 12px; }.project-dialog-footer nav button { min-height: 34px; padding-inline: 8px; font-size: 10px; } }
+@media (prefers-reduced-motion: reduce) { .terminal-panel, .terminal-caret, .discovery-toast, .project-dialog, .project-dialog-footer nav button, .discovery-list > div { animation: none; transition: none; }.terminal-history { scroll-behavior: auto; } }

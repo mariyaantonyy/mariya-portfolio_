@@ -1,5 +1,5 @@
-import { ArrowDownRight, ArrowUpRight, Menu, X, Copy, Check, Compass, Download, Gamepad2, RotateCcw, Sparkles, Terminal as TerminalIcon, Minimize2, ExternalLink } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ArrowDownRight, ArrowUpRight, Menu, X, Copy, Check, Compass, Download, Gamepad2, RotateCcw, Sparkles, Terminal as TerminalIcon, Minimize2, ExternalLink, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 import mariyaPhoto from './assets/mariya-photo.png'
 
@@ -16,6 +16,14 @@ const skillGroups = [
   { name: 'Backend & Data', mark: '{ }', skills: ['Node.js', 'Express', 'Django', 'MongoDB', 'MySQL', 'Oracle'] },
   { name: 'Languages', mark: '01', skills: ['Python', 'Java', 'C', 'C++', 'SQL'] },
   { name: 'Mobile & Tools', mark: '↗', skills: ['Flutter', 'Figma', 'Git', 'GitHub', 'VS Code'] },
+]
+
+const discoveries = [
+  { id: 'about', title: 'A little about Mariya', detail: 'Visit the About section.' },
+  { id: 'project', title: 'Explore a project', detail: 'Open any project card.' },
+  { id: 'skill', title: 'Find a skill connection', detail: 'Select a skill to see related projects.' },
+  { id: 'education', title: 'Follow the education journey', detail: 'Open an education item.' },
+  { id: 'achievement', title: 'Uncover an achievement', detail: 'Open the academic achievement item.' },
 ]
 
 function TypingText({ text }) {
@@ -44,32 +52,83 @@ function TypingText({ text }) {
   return <span className="typing-text" ref={textRef} role="text" aria-label={text}><span aria-hidden="true">{text.slice(0, visibleCharacters)}</span><i className="typing-cursor" aria-hidden="true" /></span>
 }
 
+function TerminalOutput({ text }) {
+  const [visibleCharacters, setVisibleCharacters] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? text.length : 0)
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    let index = 0
+    const timer = window.setInterval(() => {
+      index += 1
+      setVisibleCharacters(index)
+      if (index >= text.length) window.clearInterval(timer)
+    }, 12)
+    return () => window.clearInterval(timer)
+  }, [text])
+  return <span aria-label={text}><span aria-hidden="true">{text.slice(0, visibleCharacters)}</span>{visibleCharacters < text.length && <span className="terminal-caret" aria-hidden="true" />}</span>
+}
+
 function DeveloperTerminal({ onClose }) {
   const [history, setHistory] = useState([{ command: '', output: 'Welcome to Mariya’s portfolio terminal. Type “help” to explore.' }])
   const [command, setCommand] = useState('')
   const [minimized, setMinimized] = useState(false)
+  const [closing, setClosing] = useState(false)
+  const [historyPosition, setHistoryPosition] = useState(-1)
   const inputRef = useRef(null)
+  const terminalHistoryRef = useRef(null)
+  const commandHistoryRef = useRef([])
+  const closeTimerRef = useRef(null)
   const commands = {
-    help: 'Available commands: help, about, whoami, projects, skills, education, contact, clear',
-    about: 'Mariya Antony — MCA student at Rajagiri College of Social Sciences and software developer in Kochi, India.',
-    whoami: 'Software developer focused on practical web and mobile applications. Open to opportunities.',
-    projects: 'SkillSphere · CareerTrack · SkillHub · Expense Tracker. Explore the Projects section for details.',
-    skills: 'React, JavaScript, HTML, CSS, Tailwind CSS, Node.js, Express, Django, Python, Java, C, C++, SQL, Flutter, MySQL, MongoDB, Oracle, Git, GitHub, VS Code, Figma.',
-    education: 'MCA at Rajagiri College of Social Sciences (2026–present). BCA at St. Joseph’s College, Devagiri (2023–2026), CGPA 8.0/10.',
-    contact: 'Email: mariyaanto2005@gmail.com · LinkedIn: linkedin.com/in/mariya-antony-9714b3301',
+    help: 'Available commands: help, whoami, about, projects, skills, education, contact, clear',
+    about: 'Mariya Antony is pursuing an MCA at Rajagiri College of Social Sciences and builds practical software.',
+    whoami: 'Mariya Antony — software developer and MCA student in Kochi, Kerala. Open to opportunities.',
+    projects: 'SkillSphere, CareerTrack, SkillHub, and Expense Tracker. Open a project card for its details.',
+    skills: 'Frontend: React, JavaScript, HTML, CSS, Tailwind CSS. Backend and data: Node.js, Express, Django, MongoDB, MySQL, Oracle. Languages: Python, Java, C, C++, SQL. Mobile and tools: Flutter, Figma, Git, GitHub, VS Code.',
+    education: 'MCA at Rajagiri College of Social Sciences (June 2026–present). BCA at St. Joseph’s College, Devagiri (July 2023–March 2026), CGPA 8.0/10.',
+    contact: 'Email: mariyaanto2005@gmail.com. LinkedIn: linkedin.com/in/mariya-antony-9714b3301. GitHub: github.com/mariyaantonyy.',
   }
+  useEffect(() => {
+    if (!minimized) inputRef.current?.focus()
+  }, [minimized])
+  useEffect(() => {
+    const historyElement = terminalHistoryRef.current
+    if (historyElement) historyElement.scrollTop = historyElement.scrollHeight
+  }, [history])
+  useEffect(() => () => window.clearTimeout(closeTimerRef.current), [])
+  const closeTerminal = useCallback(() => {
+    if (closing) return
+    setClosing(true)
+    closeTimerRef.current = window.setTimeout(onClose, 180)
+  }, [closing, onClose])
+  useEffect(() => {
+    const closeOnEscape = (event) => { if (event.key === 'Escape') closeTerminal() }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [closeTerminal])
   const runCommand = (event) => {
     event.preventDefault()
     const value = command.trim()
     if (!value) return
+    commandHistoryRef.current.push(value)
+    setHistoryPosition(-1)
     const key = value.toLowerCase()
     if (key === 'clear') setHistory([])
     else setHistory((items) => [...items, { command: value, output: commands[key] || `Command not found: ${value}. Type “help” for available commands.` }])
     setCommand('')
   }
-  return <section className={`terminal-panel${minimized ? ' is-minimized' : ''}`} role="dialog" aria-modal="false" aria-labelledby="terminal-title">
-    <header className="terminal-heading"><div><span className="terminal-dots" aria-hidden="true"><i /><i /><i /></span><strong id="terminal-title">MARIYA@PORTFOLIO:~</strong></div><div><button type="button" aria-label={minimized ? 'Restore terminal' : 'Minimize terminal'} onClick={() => setMinimized(!minimized)}><Minimize2 size={15} /></button><button type="button" aria-label="Close terminal" onClick={onClose}><X size={17} /></button></div></header>
-    {!minimized && <div className="terminal-body" onClick={() => inputRef.current?.focus()}><div className="terminal-history" aria-live="polite">{history.map((item, index) => <div key={`${index}-${item.command}`} className="terminal-entry">{item.command && <p><span>mariya@portfolio:~$</span> {item.command}</p>}<p className="terminal-output">{item.output}</p></div>)}</div><form className="terminal-form" onSubmit={runCommand}><label htmlFor="terminal-command">mariya@portfolio:~$</label><input ref={inputRef} id="terminal-command" value={command} onChange={(event) => setCommand(event.target.value)} autoComplete="off" spellCheck="false" aria-label="Terminal command" /></form></div>}
+  const moveHistory = (event) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+    const commandsEntered = commandHistoryRef.current
+    if (!commandsEntered.length) return
+    event.preventDefault()
+    const nextPosition = event.key === 'ArrowUp'
+      ? Math.min(historyPosition + 1, commandsEntered.length - 1)
+      : Math.max(historyPosition - 1, -1)
+    setHistoryPosition(nextPosition)
+    setCommand(nextPosition < 0 ? '' : commandsEntered[commandsEntered.length - 1 - nextPosition])
+  }
+  return <section className={`terminal-panel${minimized ? ' is-minimized' : ''}${closing ? ' is-closing' : ''}`} role="dialog" aria-modal="false" aria-labelledby="terminal-title">
+    <header className="terminal-heading"><div><span className="terminal-dots" aria-hidden="true"><i /><i /><i /></span><strong id="terminal-title">MARIYA@PORTFOLIO:~</strong></div><div><button type="button" aria-label={minimized ? 'Restore terminal' : 'Minimize terminal'} onClick={() => setMinimized(!minimized)}><Minimize2 size={15} /></button><button type="button" aria-label="Close terminal" onClick={closeTerminal}><X size={17} /></button></div></header>
+    {!minimized && <div className="terminal-body" onClick={() => inputRef.current?.focus()}><div className="terminal-history" ref={terminalHistoryRef} aria-live="polite">{history.map((item, index) => <div key={`${index}-${item.command}`} className="terminal-entry">{item.command && <p><span>mariya@portfolio:~$</span> {item.command}</p>}<p className="terminal-output"><TerminalOutput text={item.output} /></p></div>)}</div><form className="terminal-form" onSubmit={runCommand}><label htmlFor="terminal-command">mariya@portfolio:~$</label><input ref={inputRef} id="terminal-command" value={command} onKeyDown={moveHistory} onChange={(event) => setCommand(event.target.value)} autoComplete="off" spellCheck="false" aria-label="Terminal command" /></form></div>}
   </section>
 }
 
@@ -81,6 +140,8 @@ function App() {
   const [copied, setCopied] = useState(false)
   const [trailOpen, setTrailOpen] = useState(false)
   const [visitedStops, setVisitedStops] = useState([])
+  const [unlockedDiscoveries, setUnlockedDiscoveries] = useState([])
+  const [discoveryNotice, setDiscoveryNotice] = useState(null)
   const [gameOpen, setGameOpen] = useState(false)
   const [gameScore, setGameScore] = useState(0)
   const [gameTime, setGameTime] = useState(20)
@@ -92,6 +153,17 @@ function App() {
   const [expandedJourney, setExpandedJourney] = useState('')
   const progressRef = useRef(null)
   const cursorRef = useRef(null)
+  const unlockedRef = useRef(new Set())
+  const noticeTimerRef = useRef(null)
+  const unlockDiscovery = useCallback((id) => {
+    if (unlockedRef.current.has(id)) return
+    unlockedRef.current.add(id)
+    setUnlockedDiscoveries((items) => [...items, id])
+    setDiscoveryNotice(discoveries.find((item) => item.id === id))
+    window.clearTimeout(noticeTimerRef.current)
+    noticeTimerRef.current = window.setTimeout(() => setDiscoveryNotice(null), 2800)
+  }, [])
+  useEffect(() => () => window.clearTimeout(noticeTimerRef.current), [])
   useEffect(() => {
     document.documentElement.dataset.theme = 'dark'
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#090e16')
@@ -121,6 +193,7 @@ function App() {
       const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
       if (visible) {
         setActiveSection(visible.target.id)
+        if (visible.target.id === 'about') unlockDiscovery('about')
         if (['work', 'about', 'skills', 'education', 'contact'].includes(visible.target.id)) {
           setVisitedStops((previous) => previous.includes(visible.target.id) ? previous : [...previous, visible.target.id])
         }
@@ -128,7 +201,7 @@ function App() {
     }, { threshold: [0.1, 0.25, 0.5], rootMargin: '-20% 0px -60% 0px' })
     targets.forEach((section) => observer.observe(section))
     return () => observer.disconnect()
-  }, [])
+  }, [unlockDiscovery])
   useEffect(() => {
     const updateProgress = () => {
       const range = document.documentElement.scrollHeight - window.innerHeight
@@ -163,7 +236,7 @@ function App() {
     }
   }, [])
   useEffect(() => {
-    const closeOnEscape = (event) => { if (event.key === 'Escape') { setMenuOpen(false); setTerminalOpen(false); setSelectedProject(null) } }
+    const closeOnEscape = (event) => { if (event.key === 'Escape') { setMenuOpen(false); setSelectedProject(null) } }
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [])
@@ -201,6 +274,7 @@ function App() {
   }, [])
   const closeMenu = () => setMenuOpen(false)
   const visibleProjects = projects.filter((project) => projectFilter === 'All' || project.types.includes(projectFilter))
+  const selectedProjectIndex = selectedProject ? projects.findIndex((project) => project.number === selectedProject.number) : -1
   const copyEmail = async () => {
     try {
       await navigator.clipboard.writeText('mariyaanto2005@gmail.com')
@@ -225,13 +299,15 @@ function App() {
       <div className="cursor-aura" ref={cursorRef} aria-hidden="true" />
       {terminalOpen && <DeveloperTerminal onClose={() => setTerminalOpen(false)} />}
       <button type="button" className="terminal-launcher" aria-label="Open interactive developer terminal" onClick={() => setTerminalOpen(true)}><TerminalIcon size={17} /><span>TERMINAL</span></button>
+      {discoveryNotice && <div className="discovery-toast" role="status"><Check size={16} /><span><strong>Discovery unlocked</strong>{discoveryNotice.title}</span></div>}
       <aside className={`trail-widget${trailOpen ? ' is-open' : ''}`} aria-label="Portfolio Trail navigation">
         {trailOpen && <div className="trail-panel" id="trail-panel">
-          <div className="trail-panel-heading"><div><span>PORTFOLIO TRAIL</span><strong>{visitedStops.length} / 5 STOPS</strong></div><div className="trail-progress"><i style={{ width: `${visitedStops.length * 20}%` }} /></div></div>
+          <div className="trail-panel-heading"><div><span>PORTFOLIO DISCOVERIES</span><strong>{unlockedDiscoveries.length} / 5 FOUND</strong></div><div className="trail-progress"><i style={{ width: `${unlockedDiscoveries.length * 20}%` }} /></div></div>
           <nav aria-label="Explore portfolio sections">{[['work', 'Projects'], ['about', 'About'], ['skills', 'Skills'], ['education', 'Education'], ['contact', 'Contact']].map(([id, label], index) => <a href={`#${id}`} key={id} onClick={() => setTrailOpen(false)}><span className="trail-stop-number">0{index + 1}</span><span>{label}</span>{visitedStops.includes(id) ? <Check size={15} /> : <ArrowUpRight size={14} />}</a>)}</nav>
-          <p>{visitedStops.length === 5 ? 'Trail complete — thanks for exploring!' : 'Visit each stop to complete the trail.'}</p>
+          <div className="discovery-list" aria-label="Discovery progress">{discoveries.map((discovery) => { const found = unlockedDiscoveries.includes(discovery.id); return <div className={found ? 'is-found' : ''} key={discovery.id}><span>{found ? <Check size={13} /> : <span className="discovery-number">{discoveries.indexOf(discovery) + 1}</span>}</span><div><strong>{discovery.title}</strong><small>{discovery.detail}</small></div></div> })}</div>
+          <p>{unlockedDiscoveries.length === discoveries.length ? 'All discoveries found — thanks for exploring!' : 'Complete the discoveries as you explore.'}</p>
         </div>}
-        <button className="trail-toggle" type="button" aria-expanded={trailOpen} aria-controls="trail-panel" onClick={() => setTrailOpen(!trailOpen)}><Compass size={18} /><span>{trailOpen ? 'CLOSE TRAIL' : 'EXPLORE'}</span><span className="trail-score">{visitedStops.length}/5</span></button>
+        <button className="trail-toggle" type="button" aria-expanded={trailOpen} aria-controls="trail-panel" onClick={() => setTrailOpen(!trailOpen)}><Compass size={18} /><span>{trailOpen ? 'CLOSE TRAIL' : 'EXPLORE'}</span><span className="trail-score">{unlockedDiscoveries.length}/5</span></button>
       </aside>
       <header className="nav">
         <a className="wordmark" href="#home" onClick={closeMenu}>MARIYA ANTONY</a>
@@ -273,10 +349,10 @@ function App() {
       <section className="work wrap reveal" id="work">
         <div className="section-heading"><div><span className="eyebrow">ACADEMIC & PERSONAL PROJECTS</span><h2><TypingText text="Selected projects" /><span className="sup">(04)</span></h2></div><p>Web apps, platforms<br />and practical tools.</p></div>
         <div className="project-filters" role="group" aria-label="Filter projects">{['All', 'Full-stack', 'Mobile', 'Web'].map((filter) => <button type="button" key={filter} className={projectFilter === filter ? 'selected' : ''} aria-pressed={projectFilter === filter} onClick={() => setProjectFilter(filter)}>{filter}<span>{filter === 'All' ? projects.length : projects.filter((project) => project.types.includes(filter)).length}</span></button>)}</div>
-        <div className="project-grid">{visibleProjects.map((project) => <button type="button" className="project project-card-button" onClick={() => setSelectedProject(project)} key={project.number} aria-label={`View details for ${project.name}`}><div className={`project-image ${project.color}`}><div className="project-preview"><span className="project-preview-label">{project.category}</span><strong>{project.name}</strong><div className="project-tech">{project.stack.map((item) => <span key={item}>{item}</span>)}</div></div><span className="project-arrow"><ArrowUpRight /></span><span className="project-num">{project.number} / 04</span></div><div className="project-info"><div><span className="eyebrow">{project.category}</span><h3>{project.name}</h3><p>{project.description}</p></div><span className="project-year">DETAILS</span></div></button>)}</div>
+        <div className="project-grid">{visibleProjects.map((project) => <button type="button" className="project project-card-button" onClick={() => { setSelectedProject(project); unlockDiscovery('project') }} key={project.number} aria-label={`View details for ${project.name}`}><div className={`project-image ${project.color}`}><div className="project-preview"><span className="project-preview-label">{project.category}</span><strong>{project.name}</strong><div className="project-tech">{project.stack.map((item) => <span key={item}>{item}</span>)}</div></div><span className="project-arrow"><ArrowUpRight /></span><span className="project-num">{project.number} / 04</span></div><div className="project-info"><div><span className="eyebrow">{project.category}</span><h3>{project.name}</h3><p>{project.description}</p></div><span className="project-year">DETAILS</span></div></button>)}</div>
       </section>
 
-      {selectedProject && <div className="detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedProject(null) }}><section className="project-dialog" role="dialog" aria-modal="true" aria-labelledby="project-dialog-title"><button className="game-close" type="button" aria-label="Close project details" onClick={() => setSelectedProject(null)}><X size={19} /></button><span className="eyebrow">{selectedProject.category}</span><h2 id="project-dialog-title">{selectedProject.name}</h2><p>{selectedProject.description}</p><h3>Technologies</h3><div className="project-tech">{selectedProject.stack.map((item) => <span key={item}>{item}</span>)}</div><h3>Features</h3><ul>{selectedProject.features.map((feature) => <li key={feature}>{feature}</li>)}</ul><a className="text-link" href={github} target="_blank" rel="noreferrer">GitHub profile <ExternalLink size={15} /></a></section></div>}
+      {selectedProject && <div className="detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedProject(null) }}><section className="project-dialog" key={selectedProject.number} role="dialog" aria-modal="true" aria-labelledby="project-dialog-title"><button className="game-close" type="button" autoFocus aria-label="Close project details" onClick={() => setSelectedProject(null)}><X size={19} /></button><span className="eyebrow">{selectedProject.category}</span><h2 id="project-dialog-title">{selectedProject.name}</h2><h3>Project overview</h3><p>{selectedProject.description}</p><h3>Technologies</h3><div className="project-tech">{selectedProject.stack.map((item) => <span key={item}>{item}</span>)}</div><h3>Features</h3><ul>{selectedProject.features.map((feature) => <li key={feature}>{feature}</li>)}</ul><div className="project-dialog-footer"><a className="text-link" href={github} target="_blank" rel="noreferrer">GitHub profile <ExternalLink size={15} /></a><nav aria-label="Navigate projects"><button type="button" onClick={() => setSelectedProject(projects[(selectedProjectIndex - 1 + projects.length) % projects.length])}><ChevronLeft size={16} /> Previous</button><span>{String(selectedProjectIndex + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}</span><button type="button" onClick={() => setSelectedProject(projects[(selectedProjectIndex + 1) % projects.length])}>Next <ChevronRight size={16} /></button></nav></div></section></div>}
 
       <section className="about reveal" id="about"><div className="about-inner wrap"><div className="about-photo"><img src={mariyaPhoto} alt="Mariya standing outdoors in a garden" /></div><div className="about-copy"><span className="eyebrow">A LITTLE ABOUT ME</span><h2><TypingText text="MCA student. Developer at heart." /></h2><p>I am pursuing a Master of Computer Applications at Rajagiri College of Social Sciences. I enjoy problem-solving and building useful software, from full-stack web apps to mobile and student collaboration tools.</p><a className="text-link" href="https://www.linkedin.com/in/mariya-antony-9714b3301" target="_blank" rel="noreferrer">Connect on LinkedIn <ArrowUpRight size={16} /></a><div className="services"><span>TECHNICAL TOOLKIT</span><p>Python / Java / C / C++ / SQL / HTML / CSS / JavaScript / React / Tailwind CSS / Django / Node.js / Express / Flutter / MySQL / MongoDB / Oracle / Git / GitHub / VS Code / Figma</p></div></div></div></section>
 
@@ -286,10 +362,25 @@ function App() {
           const isExpanded = expandedSkillGroup === group.name
           return <button className={`skill-group-card${isExpanded ? ' expanded' : ''}`} type="button" key={group.name} aria-expanded={isExpanded} onClick={() => setExpandedSkillGroup(isExpanded ? '' : group.name)}><span className="skill-group-mark" aria-hidden="true">{group.mark}</span><span className="skill-group-copy"><strong>{group.name}</strong><span>{group.skills.length} skills</span>{isExpanded && <span className="skill-group-list">{group.skills.join(' · ')}</span>}</span><ArrowDownRight className="skill-group-arrow" size={18} /></button>
         })}</div>
-        <div className="skill-explorer"><span className="eyebrow">EXPLORE A SKILL</span><div>{skillGroups.flatMap((group) => group.skills).map((skill) => <button type="button" className={selectedSkill === skill ? 'active' : ''} key={skill} aria-pressed={selectedSkill === skill} onClick={() => setSelectedSkill(selectedSkill === skill ? '' : skill)}>{skill}</button>)}</div>{selectedSkill && <p aria-live="polite"><strong>Projects using {selectedSkill}:</strong> {projects.filter((project) => project.stack.includes(selectedSkill)).map((project) => project.name).join(' · ') || 'No listed project uses this skill yet.'}</p>}</div>
+        <div className="skill-explorer"><span className="eyebrow">EXPLORE A SKILL</span><div>{skillGroups.flatMap((group) => group.skills).map((skill) => <button type="button" className={selectedSkill === skill ? 'active' : ''} key={skill} aria-pressed={selectedSkill === skill} onClick={() => { const nextSkill = selectedSkill === skill ? '' : skill; setSelectedSkill(nextSkill); if (nextSkill) unlockDiscovery('skill') }}>{skill}</button>)}</div>{selectedSkill && <p aria-live="polite"><strong>Projects using {selectedSkill}:</strong> {projects.filter((project) => project.stack.includes(selectedSkill)).map((project) => project.name).join(' · ') || 'No listed project uses this skill yet.'}</p>}</div>
       </section>
 
-      <section className="education wrap reveal" id="education"><div className="section-heading"><div><span className="eyebrow">THE LEARNING SO FAR</span><h2><TypingText text="Education" /><span className="sup">& more</span></h2></div><p>Curiosity, practice<br />and steady progress.</p></div><div className="education-grid"><div className="education-list"><article className="education-item"><button type="button" aria-expanded={expandedJourney === 'mca'} onClick={() => setExpandedJourney(expandedJourney === 'mca' ? '' : 'mca')}><span className="eyebrow">JUNE 2026 - PRESENT</span><h3>Master of Computer Applications</h3><p>Rajagiri College of Social Sciences (Autonomous), Kalamassery, Kochi</p>{expandedJourney === 'mca' && <span className="journey-detail">Currently pursuing postgraduate study in computer applications.</span>}</button></article><article className="education-item"><button type="button" aria-expanded={expandedJourney === 'bca'} onClick={() => setExpandedJourney(expandedJourney === 'bca' ? '' : 'bca')}><span className="eyebrow">JULY 2023 - MARCH 2026</span><h3>Bachelor of Computer Applications</h3><p>St. Joseph's College (Autonomous), Devagiri, Calicut | CGPA 8.0/10</p>{expandedJourney === 'bca' && <span className="journey-detail">Completed undergraduate study with a CGPA of 8.0/10.</span>}</button></article><article className="education-item"><button type="button" aria-expanded={expandedJourney === 'achievement'} onClick={() => setExpandedJourney(expandedJourney === 'achievement' ? '' : 'achievement')}><span className="eyebrow">ACADEMIC ACHIEVEMENTS</span><h3>Strong foundations</h3><p>Class XII: 97.58% | Class X: 100%</p>{expandedJourney === 'achievement' && <span className="journey-detail">Academic results listed on Mariya’s portfolio.</span>}</button></article></div><div className="resume-details"><div><span className="eyebrow">CERTIFICATIONS</span><ul><li>Python with Flask - RISS Technologies</li><li>Figma UI/UX Mastery - TechByHeart</li><li>Flutter and Dart Certified Developer Programme - Maitexa Technologies</li><li>Certified Cyber Security Analyst - REDTEAM360</li></ul></div><div><span className="eyebrow">LANGUAGES</span><p>English / Malayalam / Hindi</p></div></div></div></section>
+      <section className="education wrap reveal" id="education">
+        <div className="section-heading"><div><span className="eyebrow">THE LEARNING SO FAR</span><h2><TypingText text="Education" /><span className="sup">& more</span></h2></div><p>Curiosity, practice<br />and steady progress.</p></div>
+        <div className="education-grid">
+          <div className="education-list">
+            <article className="education-item"><button type="button" aria-expanded={expandedJourney === 'mca'} onClick={() => { setExpandedJourney(expandedJourney === 'mca' ? '' : 'mca'); unlockDiscovery('education') }}><span className="eyebrow">JUNE 2026 - PRESENT</span><h3>Master of Computer Applications</h3><p>Rajagiri College of Social Sciences (Autonomous), Kalamassery, Kochi</p>{expandedJourney === 'mca' && <span className="journey-detail">Currently pursuing postgraduate study in computer applications.</span>}</button></article>
+            <article className="education-item"><button type="button" aria-expanded={expandedJourney === 'bca'} onClick={() => { setExpandedJourney(expandedJourney === 'bca' ? '' : 'bca'); unlockDiscovery('education') }}><span className="eyebrow">JULY 2023 - MARCH 2026</span><h3>Bachelor of Computer Applications</h3><p>St. Joseph's College (Autonomous), Devagiri, Calicut | CGPA 8.0/10</p>{expandedJourney === 'bca' && <span className="journey-detail">Completed undergraduate study with a CGPA of 8.0/10.</span>}</button></article>
+            <article className="education-item"><button type="button" aria-expanded={expandedJourney === 'achievement'} onClick={() => { setExpandedJourney(expandedJourney === 'achievement' ? '' : 'achievement'); unlockDiscovery('achievement') }}><span className="eyebrow">ACADEMIC ACHIEVEMENTS</span><h3>Strong foundations</h3><p>Class XII: 97.58% | Class X: 100%</p>{expandedJourney === 'achievement' && <span className="journey-detail">Academic results listed on Mariya’s portfolio.</span>}</button></article>
+          </div>
+          <div className="resume-details"><div><span className="eyebrow">CERTIFICATIONS</span><ul>
+            <li><details className="certification-accordion"><summary>Python with Flask</summary><span>RISS Technologies</span></details></li>
+            <li><details className="certification-accordion"><summary>Figma UI/UX Mastery</summary><span>TechByHeart</span></details></li>
+            <li><details className="certification-accordion"><summary>Flutter and Dart Certified Developer Programme</summary><span>Maitexa Technologies</span></details></li>
+            <li><details className="certification-accordion"><summary>Certified Cyber Security Analyst</summary><span>REDTEAM360</span></details></li>
+          </ul></div><div><span className="eyebrow">LANGUAGES</span><p>English / Malayalam / Hindi</p></div></div>
+        </div>
+      </section>
 
       <footer className="footer wrap reveal" id="contact">
         <div className="footer-banner"><span>AVAILABLE FOR OPPORTUNITIES</span><div><a href="mailto:mariyaanto2005@gmail.com">LET'S TALK <ArrowUpRight size={15} /></a></div></div>
